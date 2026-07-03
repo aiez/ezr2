@@ -7,7 +7,7 @@ USAGE: python3 test_ezr2.py [--key=val ...] [test ...]
 
 OPTIONS: (defaults below are parsed into `the`):
   --file   data file             = ../../optimiz/misc_auto93.csv
-  --bins   number of bins        = 5
+  --bins   number of bins        = 7
   --seed   random seed           = 1
   --leaf   tree min leaf rows    = 3
   --maxd   tree max depth        = 8
@@ -218,12 +218,17 @@ def inc(data, start=6):
   def keep(row,y):
     add(lab,row)
     for at in data.x:
-      if (b := bin(data.cols[at], row[at])):
-        bs[b] = y + bs.get(b,0)
+      if (v:= row[at]) != "?":
+        b = bin(data.cols[at], v)
+        bs[(at,b)] = y + bs.get((at,b),0)
 
   def val(row): 
-    return sum(bs.get(bin(data.cols[at], row[at]), 0) 
-               for at in data.x)
+    n,tot=1E-32,0
+    for at in data.x:
+      if row[at] != "?":
+        n = n+1
+        tot = tot + bs.get((at,bin(data.cols[at], row[at])), 0) 
+    return tot/n
 
   bs, lo, lab = {}, 1E32, Data([data.names])
   y = lambda row: disty(data,row)
@@ -235,7 +240,9 @@ def inc(data, start=6):
     if (w := val(row)) <= lo: 
       lo = w
       keep(row, y(row))
-  return min(sorted(rows[stop:][:the.cap], key=val)[:the.check], key=y)
+  return min(sorted(rows[stop:][:the.cap], 
+                    key=val)[:the.check], 
+             key=y)
 
 def test_inc():
   d = Data(csv(the.file))
