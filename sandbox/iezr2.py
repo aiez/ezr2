@@ -133,7 +133,8 @@ def gap(col, u, v):
   if v == "?": v = 1 if u < .5 else 0
   return abs(u - v)
 
-def labelled(row): return row
+LABELS = set()
+def labelled(row): LABELS.add(id(row)); return row
 
 def disty(data, row, **kw):
   "Row's distance to the best goals (0 = ideal)."
@@ -215,39 +216,88 @@ def holdout(data):
   return min(top, key=lambda r: disty(data,r))
 
 def inc(data, start=6):
-  def keep(row,y):
-    add(lab,row)
+  "Score bins by mean goodness of labelled rows; label promising rows."
+  bs = {}
+  def keep(row):
+    y1 = 1 - y(row)
     for at in data.x:
-      if (v:= row[at]) != "?":
+      if (v := row[at]) != "?":
         b = bin(data.cols[at], v)
-        bs[(at,b)] = y + bs.get((at,b),0)
+        bs[(at,b)] = welford(bs.get((at,b), Num()), y1)
 
-  def val(row): 
-    n,tot=1E-32,0
+  def val(row):
+    n, tot = 1E-32, 0
     for at in data.x:
       if row[at] != "?":
-        n = n+1
-        tot = tot + bs.get((at,bin(data.cols[at], row[at])), 0) 
+        n += 1
+        tot += mu_(bs.get((at, bin(data.cols[at], row[at])), Num()))
     return tot/n
 
-  bs, lo, lab = {}, 1E32, Data([data.names])
-  y = lambda row: disty(data,row)
+  y    = lambda r: disty(data, r)
   rows = shuffle(data.rows)
   stop = (len(rows) - start) // 2
-  for row in rows[:start]: keep(row, y(row))
-  for row in rows[:start]: lo = min(lo, val(row))
+  for row in rows[:start]: keep(row)
+  hi = max(map(val, rows[:start]))
   for row in rows[start:stop]:
-    if (w := val(row)) <= lo: 
-      lo = w
-      keep(row, y(row))
-  return min(sorted(rows[stop:][:the.cap], 
-                    key=val)[:the.check], 
+    if (w := val(row)) >= hi:
+      hi = w; keep(row)
+  return min(sorted(rows[stop:][:the.cap],
+                    key=val, reverse=True)[:the.check],
              key=y)
+
+#-- Landscape (from parent ezr2.py) -----------------------------
+def project(rows, x, y):
+  "Row -> position on the east-west line (x=dist,y=goal)."
+  far  = lambda r: max(rows, key=lambda z: x(z, r))
+  east = far(rows[0]); west = far(east)
+  if y(east) < y(west): east, west = west, east
+  c = x(east, west) + TINY
+  return lambda r: (x(east,r)**2 + c*c - x(west,r)**2)/(2*c)
+
+def landscape(data):
+  "Label <=budget-check rows, best first. --landscape picks how."
+  y   = lambda r: disty(data, r)
+  cap = the.budget - the.check
+  if the.landscape == "random":
+    return sorted(some(data.rows, cap), key=y)
+  x   = lambda r1, r2: distx(data, r1, r2)
+  pool = shuffle(data.rows)
+  lab  = {}
+  while len(lab) < cap and len(pool) >= 2*the.leaf:
+    here, grown = [], 0
+    for r in pool:
+      if id(r) not in lab and grown<the.grow and len(lab) < cap:
+        lab[id(r)] = r; grown += 1
+      if id(r) in lab: here.append(r)
+    if len(lab) < cap:
+      n = max(1, int((1-the.keepf)*len(pool)))
+      pool = sorted(pool, key=project(here, x, y))[n:]
+  return sorted(lab.values(), key=y)
 
 def test_inc():
   d = Data(csv(the.file))
   win = wins(d)
   print(int(mu_(adds(win(inc(d)) for _ in range(20)))))
+
+def test_cmp1(repeats=20):
+  "inc vs landscape on the.file, 20 seeds; one report line."
+  import time
+  f = the.file
+  d = Data(csv(f)); win = wins(d)
+  wi, wl, ti, tl, li, ll = [], [], 0, 0, 0, 0
+  for s in range(repeats):
+    random.seed(s); LABELS.clear(); t0 = time.perf_counter()
+    r  = inc(d);          ti += time.perf_counter() - t0
+    li += len(LABELS);    wi += [win(r)]
+    random.seed(s); LABELS.clear(); t0 = time.perf_counter()
+    r  = landscape(d)[0]; tl += time.perf_counter() - t0
+    ll += len(LABELS);    wl += [win(r)]
+  delta = 0 if same(wi, wl) else mu_(adds(wi)) - mu_(adds(wl))
+  print(f"{mu_(adds(wi)):4.0f} {mu_(adds(wl)):4.0f} {delta:5.0f} "
+        f"{li/repeats:6.1f} {ll/repeats:6.1f} "
+        f"{ti/repeats:6.2f} {tl/repeats:6.2f} {len(d.rows):6} "
+        f"{len(d.x):2} {len(d.y):2} {f.split('/')[-1]}",
+        flush=True)
 
 #-- Main --------------------------------------------------------
 def main(funs):
