@@ -32,7 +32,6 @@ TESTS: (run with their bare name):
 """
 """
 INSTALL: grab the library, its tests, and sample data, then run:
-  REPO=https://github.com/aiez/exr2
   REPO=https://github.com/aiez/ezr2/blob/main
   wget -O ezr2.py      $REPO/ezr2.py
   wget -O test_ezr2.py $REPO/test_ezr2.py
@@ -70,7 +69,7 @@ Best rows (disty~0) are light, high-Mpg cars; worst (disty~1) are
 heavy guzzlers. Optimizers seek low-disty rows while labelling
 (inspecting the y of) as few rows as possible.
 """
-import re, sys, random
+import os, re, sys, random
 from math import log2, exp
 from bisect import bisect_left, bisect_right
 from types import SimpleNamespace as o
@@ -415,4 +414,14 @@ def main(funs):
     if (n := "test_"+a) in funs:
       random.seed(the.seed); funs[n]()
 
+def find_up(name, then="."):
+  "Nearest ancestor of cwd holding a dir `name`; else `then`."
+  p = os.getcwd()
+  while True:
+    if os.path.isdir(os.path.join(p, name)): return p
+    if p == (p := os.path.dirname(p)): return then
+
+DOOT = os.environ.get("DOOT") or find_up("konfig", then="..")
+
 the = settings(__doc__)
+the.file = re.sub(r"^\.\./", DOOT + "/", the.file)  # sibling default via DOOT

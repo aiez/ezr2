@@ -10,7 +10,7 @@ dataset+seed. The baseline grid point reads exactly 0.
 Output: Growing.png heat map + an ASCII grid on stdout.
 """
 import glob, os, random
-from ezr2 import Data, csv, some, wins, landscape, the
+from ezr2 import Data, csv, some, wins, landscape, the, DOOT
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
@@ -23,7 +23,7 @@ the.landscape = "active"
 
 # 20 fast datasets (few columns, enough rows)
 files = []
-for f in sorted(glob.glob("../optimiz/*.csv")):
+for f in sorted(glob.glob(DOOT + "/optimiz/*.csv")):
   with open(f) as fh: cols = len(fh.readline().split(","))
   if cols <= 16: files.append(f)
 files = files[:20]
