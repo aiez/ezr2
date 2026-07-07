@@ -20,7 +20,7 @@ OPTIONS: (defaults below are parsed into `the`):
   --landscape  active | random   = active
   -h       print this help
 """
-import re, sys, random
+import os, re, sys, random
 from math import log2, exp
 from bisect import bisect_left, bisect_right
 from types import SimpleNamespace as o
@@ -311,5 +311,15 @@ def main(funs):
     if (n := "test_"+a) in funs:
       random.seed(the.seed); funs[n]()
 
+def find_up(name, then="."):
+  "Nearest ancestor of cwd holding a dir `name`; else `then`."
+  p = os.getcwd()
+  while True:
+    if os.path.isdir(os.path.join(p, name)): return p
+    if p == (p := os.path.dirname(p)): return then
+
+DOOT = os.environ.get("DOOT") or find_up("konfig", then="../..")
+
 the = settings(__doc__)
+the.file = re.sub(r"^(\.\./)+", DOOT + "/", the.file)  # sibling via DOOT
 main(globals())

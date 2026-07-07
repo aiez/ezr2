@@ -16,7 +16,8 @@ $(KONFIG)/Makefile:
 include $(KONFIG)/Makefile
 
 # ---- test lanes + studies (repo-specific; after the include) ----
-DATA ?= ../optimiz
+DOOT ?= $(abspath $(KONFIG)/..)
+DATA ?= $(DOOT)/optimiz
 
 test:    ## run every self-test (resets seed each)
 	@python3 -B test_ezr2.py all

@@ -38,7 +38,7 @@ def test_disty():
 
 def test_landscape():
   "20 shuffles; per-run active vs random landscape, sorted by significant delta."
-  the.file = "../optimiz/binary_config_billing10k.csv"  # active reliably beats random
+  the.file = DOOT + "/optimiz/binary_config_billing10k.csv"  # active reliably beats random
   data = Data(csv(the.file))
   data.rows = some(data.rows, the.cap)
   A, R = [], []

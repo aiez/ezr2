@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ezr2"
 version = "0.1.0"
-readme = ",ezr2.md"
+readme = "README.md"
 description = "Explainable multi-objective optimization (landscape + tree)"
 authors = [{name = "Tim Menzies", email = "timm@ieee.org"}]
 license = {text = "MIT"}
