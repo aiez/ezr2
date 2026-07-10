@@ -40,3 +40,21 @@ $(PURE): ## pure search land-vs-random (no tree) over all $(DATA)
 
 grow: ## keepf/grow sensitivity study -> sandbox/Growing.png + Growing.md grid
 	@python3 -B sandbox/Growing.py
+
+define _doc
+	@mkdir -p docs
+	@touch docs/.nojekyll
+	@awk -f etc/doc.awk $< > docs/$(basename $(notdir $@)).py
+	@pycco -d docs docs/$(basename $(notdir $@)).py >/dev/null
+	@rm -f docs/$(basename $(notdir $@)).py
+	@grep -q '^p { text-align: right; }' docs/pycco.css || \
+	  echo 'p { text-align: right; }' >> docs/pycco.css
+	@python3 -c "import sys; p=sys.argv[1]; \
+	  h=open('etc/header.txt').read(); s=open(p).read(); \
+	  open(p,'w').write(s.replace('<h1', h+'<h1', 1))" $@
+endef
+
+doc: docs/ezr2.html ## pycco api docs
+
+docs/ezr2.html: ezr2.py etc/doc.awk etc/header.txt
+	$(_doc)
