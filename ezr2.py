@@ -214,9 +214,9 @@ def distx(data, r1, r2, **kw):
   return minkowski((gap(data.cols[at], r1[at], r2[at])
                     for at in data.x), **kw)
 
-def wins(data):
+def wins(data, rows=None):
   "Grader: row -> % of gap to best closed, [-100,100]."
-  ys = sorted(disty(data,r) for r in data.rows)
+  ys = sorted(disty(data,r) for r in rows or data.rows)
   lo, b4 = ys[0], ys[len(ys)//2]
   return lambda r: max(-100, min(100,
     100 * (1 - (disty(data,r)-lo) / (b4-lo+TINY))))
@@ -282,36 +282,37 @@ def leaves(t):
   if t.at is None: yield t
   else: yield from leaves(t.yes); yield from leaves(t.no)
 
+def cond(data, t, yes):
+  "One branch as text, e.g. 'Volume <= 108'."
+  op = (("==" if yes else "!=") if is_sym(data.cols[t.at])
+        else ("<=" if yes else ">"))
+  v  = round(t.v, the.round) if type(t.v)==float else t.v
+  return "%s %s %s" % (data.names[t.at], op, v)
+
 def show(data, t):
   "Pretty-print a tree: win, n, goal means, then branches."
-  y  = lambda r: disty(data, r)
-  vs = sorted(y(r) for r in t.rows)
-  blo, bmd = vs[0], vs[len(vs)//2]
-  win= lambda rows: int(100*(1 - (
-        sum(y(r) for r in rows)/len(rows) - blo)/(bmd-blo+TINY)))
-  ws = [win(x.rows) for x in leaves(t)]
-  lo, hi = min(ws), max(ws)
-  rnd  = lambda v: round(v, the.round) if type(v)==float else v
-  cond = lambda t,b: "%s %s %s" % (data.names[t.at],
-    ("==" if b else "!=") if is_sym(data.cols[t.at])
-    else ("<=" if b else ">"), rnd(t.v))
-  best, worst = chr(0x25B2), chr(0x25BC)  # up/down triangles
-  head = " ".join("%8s" % data.names[a] for a in data.y)
-  print("%s %4s %5s  %s" % (" ", "win", "n", head))
-  def go(t, pad="", edge=""):
-    w = win(t.rows)
-    m = " "
-    if t.at is None: m=best if w==hi else worst if w==lo else " "
-    col = lambda a: mid(adds(r[a] for r in t.rows))
-    mids = " ".join("%8.*f"%(the.round, col(a)) for a in data.y)
-    print(("%s %4d %5d  %s  %s%s"
-           % (m, w, t.n, mids, pad, edge)).rstrip())
-    if t.at is not None:
-      p2 = pad + ("|  " if edge else "")
-      kids = [(t.yes, cond(t,True)), (t.no, cond(t,False))]
-      for kid,e in sorted(kids, key=lambda ke: ke[0].mid):
-        go(kid, p2, e)
-  go(t)
+  W   = wins(data, t.rows)
+  win = lambda rows: int(mu_(adds(map(W, rows))))
+  ws  = [win(x.rows) for x in leaves(t)]
+  print("%s %4s %5s  %s" % (" ", "win", "n",
+    " ".join("%8s" % data.names[a] for a in data.y)))
+  branch(data, t, win, min(ws), max(ws))
+
+def branch(data, t, win, lo, hi, pad="", edge=""):
+  "One line per node, then recurse (best kid first)."
+  w = win(t.rows)
+  m = " " if t.at is not None else (              # mark leaves:
+      chr(0x25B2) if w==hi else                   # best=up,
+      chr(0x25BC) if w==lo else " ")              # worst=down
+  mids = " ".join("%8.*f" % (the.round, mid(adds(r[a]
+         for r in t.rows))) for a in data.y)
+  print(("%s %4d %5d  %s  %s%s" % (
+         m,w,t.n,mids,pad,edge)).rstrip())
+  if t.at is not None:
+    pad += "|  " if edge else ""
+    for kid, yes in sorted([(t.yes,True), (t.no,False)],
+                           key=lambda kb: kb[0].mid):
+      branch(data, kid, win, lo, hi, pad, cond(data, t, yes))
 
 #-- Landscape ---------------------------------------------------
 def project(rows, x, y):
