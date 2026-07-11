@@ -19,6 +19,8 @@ python3 test_ezr2.py all                          # run every self-test
 make test                                         # same, via konfig
 ```
 
+See [REPORT.md](REPORT.md) for the labelling-budget study (RQ0-RQ2).
+
 **Sections:** [NAME](#name) | [SYNOPSIS](#synopsis) | [DESCRIPTION](#description) | [DATA](#data) | [OPTIONS](#options) | [FINDINGS](#findings) | [SEE ALSO](#see-also) | [LICENSE](#license) | [AUTHOR](#author)
 
 **Files:** [ezr2.py](https://github.com/aiez/ezr2#file-ezr2-py) | [test_ezr2.py](https://github.com/aiez/ezr2#file-test_ezr2-py) | [dtlz.py](https://github.com/aiez/ezr2#file-dtlz-py) | [Growing.py](https://github.com/aiez/ezr2#file-growing-py) | [pctl.py](https://github.com/aiez/ezr2#file-pctl-py) | [ezr2.md](https://github.com/aiez/ezr2#file-ezr2-md) | [Random.md](https://github.com/aiez/ezr2#file-random-md) | [Growing.md](https://github.com/aiez/ezr2#file-growing-md) | [Makefile](https://github.com/aiez/ezr2#file-makefile) | [pyproject.toml](https://github.com/aiez/ezr2#file-pyproject-toml) | [LICENSE.md](https://github.com/aiez/ezr2#file-license-md)
